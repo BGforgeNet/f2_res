@@ -7,18 +7,26 @@ BIN_DIR="$EXTRA_DIR/bin"
 RELEASE_DIR="$(realpath release)"
 MOD_NAME=f2_res
 
-DAT3_VERSION="v0.11.1"
+DAT3_VERSION="v0.11.5"
 DAT3_URL="https://github.com/BGforgeNet/dat3/releases/download/${DAT3_VERSION}/dat3"
-DAT3="$BIN_DIR/dat3"
+# Versioned names, so a version bump never runs a stale download.
+DAT3="$BIN_DIR/dat3-$DAT3_VERSION"
 # zlib level for the .dat: 6 packs in under half the time of 9, for an archive about 1% larger.
 DAT3_LEVEL=6
 
-# Download dat3 tool if it doesn't exist
-if [[ ! -f "$DAT3" ]]; then
-    mkdir -p "$BIN_DIR"
-    wget -q "$DAT3_URL" -O "$DAT3"
-    chmod +x "$DAT3"
-fi
+# Download once, through a temporary name, so an interrupted download is never taken for a complete one.
+function fetch() {
+    local url="$1"
+    local path="$2"
+    if [[ ! -f "$path" ]]; then
+        mkdir -p "$(dirname "$path")"
+        wget -nv -O "$path.part" "$url"
+        mv "$path.part" "$path"
+    fi
+}
+
+fetch "$DAT3_URL" "$DAT3"
+chmod +x "$DAT3"
 
 # package filename
 SHORT_SHA="$(git rev-parse --short HEAD)"
